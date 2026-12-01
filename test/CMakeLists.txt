@@ -26,6 +26,7 @@ add_executable(${PROJECT_TEST_NAME}
     InputDifferentEmissivities.unit.cpp
     InputInvertedEmissivities.unit.cpp
     InputFile1.unit.cpp
+    optics_file_blank_lines.unit.cpp
     read_json_file_from_disk.unit.cpp
     read_optics_file_from_disk.unit.cpp
     convert_optics_to_json.unit.cpp

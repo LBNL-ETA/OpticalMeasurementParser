@@ -13,6 +13,19 @@
 
 namespace OpticsParser
 {
+    namespace
+    {
+        //! True for a line that holds nothing but whitespace. A file with Windows line endings
+        //! that is read on Linux or macOS has a carriage return at the end of every line, so
+        //! that its empty lines are not empty strings.
+        bool isBlank(const std::string & line)
+        {
+            return std::all_of(line.begin(), line.end(), [](const unsigned char character) {
+                return std::isspace(character) != 0;
+            });
+        }
+    }   // namespace
+
     ProductData Parser::parseFile(const std::string & inputFile)
     {
         std::string fileName = inputFile.substr(inputFile.find_last_of("/\\") + 1);
@@ -34,7 +47,7 @@ namespace OpticsParser
             }
             else
             {
-                if(!line.empty())
+                if(!isBlank(line))
                 {
                     parseMeasurementLine(line, product);
                 }
