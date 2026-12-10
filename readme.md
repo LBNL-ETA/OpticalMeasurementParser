@@ -39,22 +39,30 @@ On MSVC, `/MP` (multi-processor compilation) is enabled automatically so the lib
 
 ### Presets
 
-`CMakePresets.json` ships four visible configure presets, plus two hidden inheritance bases:
+`CMakePresets.json` ships two configure presets. Debug or Release is chosen when building (build, test and workflow presets `<name>-debug` / `<name>-release`), not when configuring:
 
 | Preset | When to use it |
 |---|---|
-| `default-debug` / `default-release` | Standard configure on any platform; CI and releases. **Always** fetches every dependency from its declared remote — never touches local disk. Picks the system default compiler (MSVC on Windows, system `cc`/`c++` on Linux/macOS). |
-| `local-debug` / `local-release` | Development mode: build against sibling working copies on disk when present (see below). |
+| `default` | Standard configure on any platform; CI and releases. **Always** fetches every dependency from its declared remote — never touches local disk. Picks the system default compiler (MSVC on Windows, system `cc`/`c++` on Linux/macOS). |
+| `local` | Development mode: build against sibling working copies on disk when present (see below). |
 
 Examples:
 
 ```
-cmake --preset default-release
-cmake --build build/default-release --parallel
-ctest --test-dir build/default-release -C Release --output-on-failure
+cmake --preset default
+cmake --build --preset default-release
+ctest --preset default-release
 ```
 
-#### Local development mode (`local-*`)
+All three steps in one command, with the workflow preset of the same name:
+
+```
+cmake --workflow --preset default-release
+```
+
+Choosing Debug or Release at build time needs a multi-configuration generator, which is the default on Windows (Visual Studio). The default on Linux and macOS (Makefiles) fixes the build type at configure time: there the presets build Release, also the `-debug` ones. For a Debug build on those platforms, configure with `cmake --preset default -DCMAKE_BUILD_TYPE=Debug`.
+
+#### Local development mode (`local`)
 
 The `local` preset sets a single cache flag, `LBNL_LOCAL_SIBLINGS=ON`. When it is on, each repo's CMakeLists prefers a **sibling working copy** of its *direct* dependencies — e.g. `../BSDFXMLParser`, `../json`, `../googletest` next to `../OpticalMeasurementParser` — over fetching them:
 
@@ -66,8 +74,8 @@ The `local` preset sets a single cache flag, `LBNL_LOCAL_SIBLINGS=ON`. When it i
 
 Key properties:
 
-- **`default` never uses local repos.** The flag is off, so `default-*` builds are always pure-remote and reproducible — use them for CI and releases. (Build dirs differ per preset, so a prior `local` configure can't leak into a `default` one.)
-- **Per-dependency fallback.** A sibling that isn't checked out falls back to its declared remote independently, so `local-*` is safe to run with any subset of siblings present.
+- **`default` never uses local repos.** The flag is off, so `default` builds are always pure-remote and reproducible — use them for CI and releases. (Build dirs differ per preset, so a prior `local` configure can't leak into a `default` one.)
+- **Per-dependency fallback.** A sibling that isn't checked out falls back to its declared remote independently, so `local` is safe to run with any subset of siblings present.
 - **It propagates.** `LBNL_LOCAL_SIBLINGS` is a cache variable, so it cascades into dependency sub-builds. A sibling dependency that also honors the flag wires up *its own* direct deps in turn — so the whole graph resolves from disk (e.g. a local BSDFXMLParser pulls a local FileParse, which pulls a local xmlParser). Each repo only ever names its own direct deps; it never needs to know another repo's internals.
 - **Develop, then release.** Local builds intentionally use your working copies, which may differ from the pinned `GIT_TAG`s. Get the graph green locally, then bump each repo's pinned version and release one at a time.
 
